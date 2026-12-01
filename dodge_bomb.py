@@ -1,6 +1,7 @@
 import os
 import random
 import sys
+import time
 import pygame as pg
 
 
@@ -28,10 +29,37 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     return yoko, tate
 
 
+def gameover(screen: pg.Surface) -> None:
+    """
+    ゲームオーバー時に画面を暗転させ、泣いているこうかとんと
+    「Game Over」の文字を5秒間表示する。
+    引数: screen: ゲーム画面のSurface
+    戻り値: なし
+    """
+    go_img = pg.Surface((WIDTH, HEIGHT))
+    pg.draw.rect(go_img, (0, 0, 0), (0, 0, WIDTH, HEIGHT))
+    go_img.set_alpha(180)
+
+    font = pg.font.Font(None, 80)
+    txt_img = font.render("Game Over", True, (255, 255, 255))
+    txt_rct = txt_img.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+    go_img.blit(txt_img, txt_rct)
+
+    cry_img = pg.transform.rotozoom(pg.image.load("fig/8.png"), 0, 0.9)
+    cry_rct_l = cry_img.get_rect(center=(WIDTH // 2 - 180, HEIGHT // 2))
+    cry_rct_r = cry_img.get_rect(center=(WIDTH // 2 + 180, HEIGHT // 2))
+    go_img.blit(cry_img, cry_rct_l)
+    go_img.blit(cry_img, cry_rct_r)
+
+    screen.blit(go_img, [0, 0])
+    pg.display.update()
+    time.sleep(5)
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
-    bg_img = pg.image.load("fig/pg_bg.jpg")    
+    bg_img = pg.image.load("fig/pg_bg.jpg")
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
@@ -45,9 +73,9 @@ def main():
     tmr = 0
     while True:
         for event in pg.event.get():
-            if event.type == pg.QUIT: 
+            if event.type == pg.QUIT:
                 return
-        screen.blit(bg_img, [0, 0]) 
+        screen.blit(bg_img, [0, 0])
 
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
@@ -67,6 +95,7 @@ def main():
             vy *= -1
         screen.blit(bb_img, bb_rct)
         if kk_rct.colliderect(bb_rct):
+            gameover(screen)
             return
         pg.display.update()
         tmr += 1
