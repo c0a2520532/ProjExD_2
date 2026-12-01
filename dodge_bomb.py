@@ -142,6 +142,29 @@ def draw_score(screen: pg.Surface, score: int) -> None:
     screen.blit(score_img, (20, 60))
 
 
+def spawn_extra_bomb(
+    bb_imgs: list[pg.Surface], kk_rct: pg.Rect
+) -> tuple[pg.Surface, pg.Rect, float, float]:
+    """
+    こうかとんから離れた位置に追加の爆弾を1つ生成して返す。
+    引数:
+        bb_imgs: 爆弾Surfaceのリスト
+        kk_rct: こうかとんのRect
+    戻り値: (爆弾Surface, 爆弾Rect, vx, vy) のタプル
+    """
+    img = bb_imgs[0]
+    rct = img.get_rect()
+    while True:
+        x = random.randint(0, WIDTH)
+        y = random.randint(0, HEIGHT)
+        if math.hypot(x - kk_rct.centerx, y - kk_rct.centery) > 200:
+            rct.center = (x, y)
+            break
+    vx = random.choice([-5.0, +5.0])
+    vy = random.choice([-5.0, +5.0])
+    return img, rct, vx, vy
+
+
 def main():
     """
     ゲームのメインループを実行する。
@@ -161,6 +184,8 @@ def main():
     bb_rct = bb_img.get_rect()
     bb_rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
     vx, vy = +5.0, +5.0
+
+    extra_bombs: list[tuple[pg.Surface, pg.Rect, float, float]] = []
 
     clock = pg.time.Clock()
     tmr = 0
@@ -202,6 +227,24 @@ def main():
             vy *= -1
             score += 10
         screen.blit(bb_img, bb_rct)
+
+        if tmr > 0 and tmr % 500 == 0 and len(extra_bombs) < 4:
+            extra_bombs.append(spawn_extra_bomb(bb_imgs, kk_rct))
+
+        updated_bombs: list[tuple[pg.Surface, pg.Rect, float, float]] = []
+        for e_img, e_rct, e_vx, e_vy in extra_bombs:
+            e_rct.move_ip(e_vx * bb_accs[idx], e_vy * bb_accs[idx])
+            e_yoko, e_tate = check_bound(e_rct)
+            if not e_yoko:
+                e_vx *= -1
+            if not e_tate:
+                e_vy *= -1
+            screen.blit(e_img, e_rct)
+            if kk_rct.colliderect(e_rct):
+                gameover(screen)
+                return
+            updated_bombs.append((e_img, e_rct, e_vx, e_vy))
+        extra_bombs = updated_bombs
 
         if tmr % 50 == 0:
             score += 1
