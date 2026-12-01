@@ -115,6 +115,20 @@ def calc_orientation(
     return diff_x / norm * target_speed, diff_y / norm * target_speed
 
 
+def draw_time(screen: pg.Surface, tmr: int) -> None:
+    """
+    経過時間（秒）を画面左上に表示する。
+    引数:
+        screen: ゲーム画面のSurface
+        tmr: フレームカウンタ（50fps想定）
+    戻り値: なし
+    """
+    seconds = tmr // 50
+    font = pg.font.Font(None, 40)
+    time_img = font.render(f"Time: {seconds}s", True, (0, 0, 0))
+    screen.blit(time_img, (20, 20))
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -164,6 +178,7 @@ def main():
         if not tate:
             vy *= -1
         screen.blit(bb_img, bb_rct)
+        draw_time(screen, tmr)
         if kk_rct.colliderect(bb_rct):
             gameover(screen)
             return
