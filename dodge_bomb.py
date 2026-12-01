@@ -129,7 +129,25 @@ def draw_time(screen: pg.Surface, tmr: int) -> None:
     screen.blit(time_img, (20, 20))
 
 
+def draw_score(screen: pg.Surface, score: int) -> None:
+    """
+    現在のスコアを画面左上に表示する。
+    引数:
+        screen: ゲーム画面のSurface
+        score: 現在のスコア値
+    戻り値: なし
+    """
+    font = pg.font.Font(None, 40)
+    score_img = font.render(f"Score: {score}", True, (0, 0, 0))
+    screen.blit(score_img, (20, 60))
+
+
 def main():
+    """
+    ゲームのメインループを実行する。
+    引数: なし
+    戻り値: なし
+    """
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
@@ -137,13 +155,16 @@ def main():
     kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
+
     bb_imgs, bb_accs = init_bb_imgs()
     bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
     bb_rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
     vx, vy = +5.0, +5.0
+
     clock = pg.time.Clock()
     tmr = 0
+    score = 0
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -172,16 +193,26 @@ def main():
         bb_rct.height = bb_img.get_rect().height
         bb_rct.center = bb_center
         bb_rct.move_ip(avx, avy)
+
         yoko, tate = check_bound(bb_rct)
         if not yoko:
             vx *= -1
+            score += 10
         if not tate:
             vy *= -1
+            score += 10
         screen.blit(bb_img, bb_rct)
+
+        if tmr % 50 == 0:
+            score += 1
+
         draw_time(screen, tmr)
+        draw_score(screen, score)
+
         if kk_rct.colliderect(bb_rct):
             gameover(screen)
             return
+
         pg.display.update()
         tmr += 1
         clock.tick(50)
