@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -93,6 +94,27 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
+def calc_orientation(
+    org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]
+) -> tuple[float, float]:
+    """
+    orgからdstへ向かう速度ベクトルを計算して返す。
+    距離が300未満の場合は慣性としてcurrent_xyをそのまま返す。
+    引数:
+        org: 追従する側（爆弾）のRect
+        dst: 追われる側（こうかとん）のRect
+        current_xy: 現在の速度ベクトル (vx, vy)
+    戻り値: 移動量タプル (vx, vy)
+    """
+    diff_x = dst.centerx - org.centerx
+    diff_y = dst.centery - org.centery
+    norm = math.hypot(diff_x, diff_y)
+    if norm < 300 or norm == 0:
+        return current_xy
+    target_speed = math.sqrt(50)
+    return diff_x / norm * target_speed, diff_y / norm * target_speed
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -105,7 +127,7 @@ def main():
     bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
     bb_rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
-    vx, vy = +5, +5
+    vx, vy = +5.0, +5.0
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -127,6 +149,7 @@ def main():
         screen.blit(kk_img, kk_rct)
 
         idx = min(tmr // 500, 9)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[idx]
         avy = vy * bb_accs[idx]
         bb_img = bb_imgs[idx]
